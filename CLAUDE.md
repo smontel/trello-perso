@@ -209,6 +209,7 @@ Cible : Resource Server natif de Spring + refresh token opaque. Elle remplace `J
 
 ## Git
 - Conventional Commits, commits petits et cohérents
+- Avant CHAQUE commit, sans exception, demande-moi le type et le message. Utilise exactement le texte que je donne : pas de reformulation, pas d'ajout, pas de ligne Co-Authored-By. Un accord donné pour un commit ne vaut pas pour les suivants, même si un plan validé prévoit de committer.
 - Renommage de casse seule (`DTO` -> `Dto`) : `git mv` en deux temps, sinon Git ne le voit pas et la CI Linux échoue
 - Ne jamais lire, afficher ni committer `.env`
 

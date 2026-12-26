@@ -1,10 +1,14 @@
 {
+  "attribution": { "commit": "", "pr": "" },
   "permissions": {
     "allow": [
       "Bash(./mvnw *)",
       "Bash(npm ci)",
       "Bash(npm test *)",
       "Bash(npm run build)"
+    ],
+    "ask": [
+      "Bash(git commit *)"
     ],
     "deny": [
       "Read(.env)",
