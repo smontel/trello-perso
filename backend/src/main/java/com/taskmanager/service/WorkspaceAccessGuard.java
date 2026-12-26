@@ -4,6 +4,7 @@ import com.taskmanager.entity.WorkspaceMembership;
 import com.taskmanager.entity.WorkspaceRole;
 import com.taskmanager.exception.ResourceNotFoundException;
 import com.taskmanager.repository.BoardRepository;
+import com.taskmanager.repository.CardRepository;
 import com.taskmanager.repository.TaskColumnRepository;
 import com.taskmanager.repository.WorkspaceMembershipRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ public class WorkspaceAccessGuard {
     private final WorkspaceMembershipRepository workspaceMembershipRepository;
     private final BoardRepository boardRepository;
     private final TaskColumnRepository taskColumnRepository;
+    private final CardRepository cardRepository;
 
     public WorkspaceMembership requireMembership(Long workspaceId, Long userId) {
         return workspaceMembershipRepository.findByUserIdAndWorkspaceId(userId, workspaceId)
@@ -40,6 +42,12 @@ public class WorkspaceAccessGuard {
     public WorkspaceMembership requireRoleForColumn(Long columnId, Long userId, WorkspaceRole minRole) {
         Long workspaceId = taskColumnRepository.findWorkspaceIdById(columnId)
                 .orElseThrow(() -> new ResourceNotFoundException("Colonne introuvable"));
+        return requireRole(workspaceId, userId, minRole);
+    }
+
+    public WorkspaceMembership requireRoleForCard(Long cardId, Long userId, WorkspaceRole minRole) {
+        Long workspaceId = cardRepository.findWorkspaceIdById(cardId)
+                .orElseThrow(() -> new ResourceNotFoundException("Carte introuvable"));
         return requireRole(workspaceId, userId, minRole);
     }
 }

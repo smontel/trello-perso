@@ -3,6 +3,7 @@ package com.taskmanager.service;
 import com.taskmanager.entity.WorkspaceMembership;
 import com.taskmanager.entity.WorkspaceRole;
 import com.taskmanager.repository.BoardRepository;
+import com.taskmanager.repository.CardRepository;
 import com.taskmanager.repository.TaskColumnRepository;
 import com.taskmanager.repository.WorkspaceMembershipRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,11 +31,14 @@ class WorkspaceAccessGuardTest {
     @Mock
     private TaskColumnRepository taskColumnRepository;
 
+    @Mock
+    private CardRepository cardRepository;
+
     private WorkspaceAccessGuard accessGuard;
 
     @BeforeEach
     void setUp() {
-        accessGuard = new WorkspaceAccessGuard(workspaceMembershipRepository, boardRepository, taskColumnRepository);
+        accessGuard = new WorkspaceAccessGuard(workspaceMembershipRepository, boardRepository, taskColumnRepository, cardRepository);
     }
 
     @Test
@@ -105,6 +109,14 @@ class WorkspaceAccessGuardTest {
         when(taskColumnRepository.findWorkspaceIdById(1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> accessGuard.requireRoleForColumn(1L, 1L, WorkspaceRole.ADMIN))
+                .isInstanceOf(com.taskmanager.exception.ResourceNotFoundException.class);
+    }
+
+    @Test
+    void requireRoleForCard_404SiCarteInexistante() {
+        when(cardRepository.findWorkspaceIdById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> accessGuard.requireRoleForCard(1L, 1L, WorkspaceRole.MEMBER))
                 .isInstanceOf(com.taskmanager.exception.ResourceNotFoundException.class);
     }
 
