@@ -28,7 +28,7 @@ public class Board {
     @JoinColumn(name = "workspace_id", nullable = false)
     private Workspace workspace;
 
-    @OneToMany(mappedBy = "board", cascade = CascadeType.REMOVE)
+    @OneToMany(mappedBy = "board")
     @OrderBy("position ASC")
     private List<TaskColumn> columns = new ArrayList<>();
 

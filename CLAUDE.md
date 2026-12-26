@@ -67,10 +67,10 @@ User 1--n WorkspaceMembership n--1 Workspace 1--n Board 1--n TaskColumn 1--n Car
 **Workspace**
 - `name` : String, non null
 - `description` : String, facultatif
-- `boards` : `List<Board>`, `mappedBy = "workspace"`, `cascade = CascadeType.REMOVE`
-- `memberships` : `List<WorkspaceMembership>`, `mappedBy = "workspace"`, `cascade = CascadeType.REMOVE`
+- `boards` : `List<Board>`, `mappedBy = "workspace"`
+- `memberships` : `List<WorkspaceMembership>`, `mappedBy = "workspace"`
 - Dates
-- Supprimer un workspace supprime ses boards (et transitivement colonnes/cartes) et ses memberships. Pas d'`orphanRemoval` : un déplacement se fait toujours par réaffectation du parent (`setTaskColumn(...)`), jamais en retirant un élément d'une collection parent en mémoire.
+- Supprimer un workspace supprime ses boards (et transitivement colonnes/cartes) et ses memberships — **suppression explicite dans le service**, jamais un `cascade` JPA sur la collection (voir « Suppressions en cascade » juste en dessous).
 
 **WorkspaceMembership**
 - `workspace` : ManyToOne, `workspace_id`
@@ -82,14 +82,14 @@ User 1--n WorkspaceMembership n--1 Workspace 1--n Board 1--n TaskColumn 1--n Car
 **Board**
 - `name` : String, non null
 - `workspace` : ManyToOne, `workspace_id`
-- `columns` : `List<TaskColumn>`, `mappedBy = "board"`, `cascade = CascadeType.REMOVE`, `@OrderBy("position ASC")`
+- `columns` : `List<TaskColumn>`, `mappedBy = "board"`, `@OrderBy("position ASC")`
 - Dates
 
 **TaskColumn** (nommée ainsi pour éviter la confusion avec `@Column`)
 - `name` : String, non null
 - `position` : Integer, non null. Espacées par 1000 (1000, 2000, 3000...) pour permettre l'insertion sans renumérotation systématique — détail dans « Positions, renumérotation et concurrence »
 - `board` : ManyToOne, `board_id`
-- `cards` : `List<Card>`, `mappedBy = "taskColumn"`, `cascade = CascadeType.REMOVE`, `@OrderBy("position ASC")`
+- `cards` : `List<Card>`, `mappedBy = "taskColumn"`, `@OrderBy("position ASC")`
 - `version` : Long, `@Version`
 - Dates
 
@@ -143,6 +143,16 @@ Positions espacées de 1000 (1000, 2000, 3000...) pour `TaskColumn` (dans un boa
 - Avant de chercher le voisin suivant, **exclure l'élément déplacé de la liste lue** (sinon un réordonnancement dans la même liste fausse le calcul).
 
 **Concurrence sur création/déplacement** : verrou `PESSIMISTIC_WRITE` posé sur l'entité **parente**, jamais sur les lignes enfants — `TaskColumn` pour créer ou déplacer une carte, `Board` pour créer ou déplacer une colonne. Puis seulement, lecture de la liste des enfants (requête ordonnée simple, sans hint de verrou : toute écriture sur les enfants passe par ce verrou préalable sur le parent). Ce verrou couvre aussi le cas d'une liste cible vide, ce qu'un verrou posé sur les lignes enfants ne couvrirait pas.
+
+## Suppressions en cascade
+**Jamais de `cascade = CascadeType.REMOVE` sur les collections `@OneToMany`** (`Workspace.boards`/`memberships`, `Board.columns`, `TaskColumn.cards`). Testé et retiré : ces collections ne sont jamais synchronisées en mémoire (un enfant est créé en ne renseignant que son côté propriétaire de la relation, ex. `card.setTaskColumn(...)`, jamais `taskColumn.getCards().add(card)`). Hibernate les traite alors comme déjà chargées et vides, le cascade ne trouve rien à supprimer, et le flush de la suppression du parent échoue avec `TransientPropertyValueException` dès qu'au moins un enfant existe réellement en base — silencieux en test tant qu'aucune requête ne force un flush après le `delete()`, mais systématique en production au commit.
+
+À la place, chaque service supprime explicitement ses enfants avant le parent, via une requête repository fraîche (jamais via la collection du parent) :
+```java
+workspaceMembershipRepository.deleteAll(workspaceMembershipRepository.findByWorkspaceId(workspaceId));
+workspaceRepository.delete(workspace);
+```
+Même principe pour `BoardService.delete` (colonnes puis cartes de chaque colonne) et `ColumnService.delete` (cartes de la colonne). `@OrderBy` sur ces collections reste utile pour l'ordre de lecture ; seul le `cascade` JPA est exclu.
 
 ## DTO et mappers
 - Jamais d'entité dans l'API, ni en entrée (mass assignment) ni en sortie (fuite du hash, boucles JSON).

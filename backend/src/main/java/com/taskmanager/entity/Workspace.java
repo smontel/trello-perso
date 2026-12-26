@@ -26,7 +26,7 @@ public class Workspace {
 
     private String description;
 
-    @OneToMany(mappedBy = "workspace", cascade = CascadeType.REMOVE)
+    @OneToMany(mappedBy = "workspace")
     private List<Board> boards = new ArrayList<>();
 
     @CreationTimestamp
@@ -37,7 +37,7 @@ public class Workspace {
     @Column(name="modified_at")
     private LocalDateTime updatedAt;
 
-    @OneToMany(mappedBy = "workspace", cascade = CascadeType.REMOVE)
+    @OneToMany(mappedBy = "workspace")
     private List<WorkspaceMembership> memberships = new ArrayList<>();
 
 
