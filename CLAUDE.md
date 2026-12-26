@@ -120,11 +120,6 @@ Naviguer par l'id de la relation : `findByWorkspaceId(Long)`, jamais `findByWork
 - `CardRepository` : `findByTaskColumnIdOrderByPosition`
 - `RefreshTokenRepository` : `findByTokenHash`, plus la révocation d'une famille
 
-### Reste à corriger sur le modèle (si ce n'est pas déjà fait)
-- Initialiser les `@OneToMany`, ajouter `nullable = false` aux `@JoinColumn`
-- Renommer `findTByBoardIdOrderByPosition` et le paramètre `columnTaskId` en `taskColumnId`
-- Ajouter `existsByUsername` et `existsByEmail`, créer `RefreshToken`
-
 ### Schéma
 `ddl-auto=update` ne modifie pas les colonnes existantes. Après un changement de contrainte ou de type, il faut une base vide : `docker compose down -v` puis `up -d`. Cette commande efface les données : demande avant de la lancer.
 

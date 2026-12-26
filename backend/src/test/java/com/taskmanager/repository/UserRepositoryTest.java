@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
@@ -17,27 +19,28 @@ class UserRepositoryTest {
 
     @Test
     void existsByUsername_distingueUnUsernameExistantDUnInconnu() {
-        userRepository.save(creerUser("alice", "alice@example.com"));
+        User user = creerUser();
 
-        assertThat(userRepository.existsByUsername("alice")).isTrue();
-        assertThat(userRepository.existsByUsername("inconnu")).isFalse();
+        assertThat(userRepository.existsByUsername(user.getUsername())).isTrue();
+        assertThat(userRepository.existsByUsername("inconnu-" + UUID.randomUUID())).isFalse();
     }
 
     @Test
     void existsByEmail_distingueUnEmailExistantDUnInconnu() {
-        userRepository.save(creerUser("bob", "bob@example.com"));
+        User user = creerUser();
 
-        assertThat(userRepository.existsByEmail("bob@example.com")).isTrue();
-        assertThat(userRepository.existsByEmail("inconnu@example.com")).isFalse();
+        assertThat(userRepository.existsByEmail(user.getEmail())).isTrue();
+        assertThat(userRepository.existsByEmail("inconnu-" + UUID.randomUUID() + "@example.com")).isFalse();
     }
 
-    private User creerUser(String username, String email) {
+    private User creerUser() {
         User user = new User();
+        String username = "user-" + UUID.randomUUID();
         user.setUsername(username);
-        user.setEmail(email);
+        user.setEmail(username + "@example.com");
         user.setFirstName("Prenom");
         user.setLastName("Nom");
         user.setPassword("hash-bcrypt");
-        return user;
+        return userRepository.save(user);
     }
 }

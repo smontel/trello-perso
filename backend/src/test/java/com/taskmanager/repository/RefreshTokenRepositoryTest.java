@@ -58,7 +58,6 @@ class RefreshTokenRepositoryTest {
 
         LocalDateTime maintenant = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
         int nbRevoques = refreshTokenRepository.revokeFamily(famille, maintenant);
-        entityManager.clear();
 
         assertThat(nbRevoques).isEqualTo(1);
 
