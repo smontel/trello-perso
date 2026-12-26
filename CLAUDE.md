@@ -67,10 +67,10 @@ User 1--n WorkspaceMembership n--1 Workspace 1--n Board 1--n TaskColumn 1--n Car
 **Workspace**
 - `name` : String, non null
 - `description` : String, facultatif
-- `boards` : `List<Board>`, `mappedBy = "workspace"`
-- `memberships` : `List<WorkspaceMembership>`, `mappedBy = "workspace"`
+- `boards` : `List<Board>`, `mappedBy = "workspace"`, `cascade = CascadeType.REMOVE`
+- `memberships` : `List<WorkspaceMembership>`, `mappedBy = "workspace"`, `cascade = CascadeType.REMOVE`
 - Dates
-- Supprimer un workspace supprime ses boards (et transitivement colonnes/cartes) et ses memberships — **suppression explicite dans le service**, jamais un `cascade` JPA sur la collection (voir « Suppressions en cascade » juste en dessous).
+- Supprimer un workspace supprime ses boards (et transitivement colonnes/cartes) et ses memberships, via ce `cascade`. Pas d'`orphanRemoval` : un déplacement se fait toujours par réaffectation du parent (`setTaskColumn(...)`), jamais en retirant un élément d'une collection parent en mémoire.
 
 **WorkspaceMembership**
 - `workspace` : ManyToOne, `workspace_id`
@@ -82,14 +82,14 @@ User 1--n WorkspaceMembership n--1 Workspace 1--n Board 1--n TaskColumn 1--n Car
 **Board**
 - `name` : String, non null
 - `workspace` : ManyToOne, `workspace_id`
-- `columns` : `List<TaskColumn>`, `mappedBy = "board"`, `@OrderBy("position ASC")`
+- `columns` : `List<TaskColumn>`, `mappedBy = "board"`, `cascade = CascadeType.REMOVE`, `@OrderBy("position ASC")`
 - Dates
 
 **TaskColumn** (nommée ainsi pour éviter la confusion avec `@Column`)
 - `name` : String, non null
 - `position` : Integer, non null. Espacées par 1000 (1000, 2000, 3000...) pour permettre l'insertion sans renumérotation systématique — détail dans « Positions, renumérotation et concurrence »
 - `board` : ManyToOne, `board_id`
-- `cards` : `List<Card>`, `mappedBy = "taskColumn"`, `@OrderBy("position ASC")`
+- `cards` : `List<Card>`, `mappedBy = "taskColumn"`, `cascade = CascadeType.REMOVE`, `@OrderBy("position ASC")`
 - `version` : Long, `@Version`
 - Dates
 
@@ -140,19 +140,12 @@ Positions espacées de 1000 (1000, 2000, 3000...) pour `TaskColumn` (dans un boa
 - Dernière position + 1000 en fin de liste.
 - Position du premier / 2 en début de liste (voisin virtuel à gauche = 0).
 - Si l'écart est ≤ 1 (plus de place), renumérotation de toute la liste concernée en une seule passe (`1000, 2000, 3000...`) via une requête `@Modifying(clearAutomatically = true)` qui ne touche que `position` — jamais le dirty-checking JPA, donc jamais d'incrément de `version` sur les éléments non déplacés. Après cette renumérotation, **toujours relire la liste depuis la base** avant de calculer la position finale et de construire la réponse (le contexte de persistance n'est pas à jour après un bulk update).
+- `clearAutomatically = true` détache **tout** le contexte de persistance, pas seulement les entités renumérotées : si l'élément déplacé lui-même avait été chargé avant l'appel de renumérotation, il faut aussi le **recharger** après, sinon le `setPosition` qui suit porte sur une entité devenue non gérée et le flush ne persiste rien (silencieux : la requête répond 200 avec l'ancienne position).
 - Avant de chercher le voisin suivant, **exclure l'élément déplacé de la liste lue** (sinon un réordonnancement dans la même liste fausse le calcul).
 
 **Concurrence sur création/déplacement** : verrou `PESSIMISTIC_WRITE` posé sur l'entité **parente**, jamais sur les lignes enfants — `TaskColumn` pour créer ou déplacer une carte, `Board` pour créer ou déplacer une colonne. Puis seulement, lecture de la liste des enfants (requête ordonnée simple, sans hint de verrou : toute écriture sur les enfants passe par ce verrou préalable sur le parent). Ce verrou couvre aussi le cas d'une liste cible vide, ce qu'un verrou posé sur les lignes enfants ne couvrirait pas.
 
-## Suppressions en cascade
-**Jamais de `cascade = CascadeType.REMOVE` sur les collections `@OneToMany`** (`Workspace.boards`/`memberships`, `Board.columns`, `TaskColumn.cards`). Testé et retiré : ces collections ne sont jamais synchronisées en mémoire (un enfant est créé en ne renseignant que son côté propriétaire de la relation, ex. `card.setTaskColumn(...)`, jamais `taskColumn.getCards().add(card)`). Hibernate les traite alors comme déjà chargées et vides, le cascade ne trouve rien à supprimer, et le flush de la suppression du parent échoue avec `TransientPropertyValueException` dès qu'au moins un enfant existe réellement en base — silencieux en test tant qu'aucune requête ne force un flush après le `delete()`, mais systématique en production au commit.
-
-À la place, chaque service supprime explicitement ses enfants avant le parent, via une requête repository fraîche (jamais via la collection du parent) :
-```java
-workspaceMembershipRepository.deleteAll(workspaceMembershipRepository.findByWorkspaceId(workspaceId));
-workspaceRepository.delete(workspace);
-```
-Même principe pour `BoardService.delete` (colonnes puis cartes de chaque colonne) et `ColumnService.delete` (cartes de la colonne). `@OrderBy` sur ces collections reste utile pour l'ordre de lecture ; seul le `cascade` JPA est exclu.
+**`GET /api/boards/{id}`** : deux requêtes, jamais un double `LEFT JOIN FETCH` imbriqué (`Board.columns` puis `TaskColumn.cards`), qui lèverait `MultipleBagFetchException` (deux collections de type `List` simple ne peuvent pas être fetch-join dans la même requête). `BoardRepository.findByIdFetchColumns` récupère le board et ses colonnes (tri garanti par `@OrderBy`), puis `CardRepository.findByTaskColumnIdInOrderByPosition` récupère toutes les cartes de ces colonnes en une seule requête ; les cartes sont regroupées par colonne en mémoire pour construire la réponse.
 
 ## DTO et mappers
 - Jamais d'entité dans l'API, ni en entrée (mass assignment) ni en sortie (fuite du hash, boucles JSON).
@@ -249,3 +242,5 @@ Cible : Resource Server natif de Spring + refresh token opaque. Elle remplace `J
 
 ## Terminé veut dire
 Code + tests, et la suite de tests du côté modifié passe. À tester en priorité côté backend : parcours d'auth, 401 sans token, 403 pour un non-membre, 409 sur version périmée.
+
+Quand un test échoue, chercher d'abord la cause. Si la situation ne peut pas se produire en vrai, corriger le test. Ne jamais modifier le code de production uniquement pour faire passer un test. Les tests d'intégration des controllers ne sont pas `@Transactional`.

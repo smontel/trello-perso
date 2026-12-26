@@ -31,7 +31,7 @@ public class TaskColumn {
     @JoinColumn(name = "board_id", nullable = false)
     private Board board;
 
-    @OneToMany(mappedBy = "taskColumn")
+    @OneToMany(mappedBy = "taskColumn", cascade = CascadeType.REMOVE)
     @OrderBy("position ASC")
     private List<Card> cards = new ArrayList<>();
 

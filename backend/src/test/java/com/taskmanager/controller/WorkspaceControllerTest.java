@@ -4,9 +4,11 @@ import com.taskmanager.entity.User;
 import com.taskmanager.entity.Workspace;
 import com.taskmanager.entity.WorkspaceMembership;
 import com.taskmanager.entity.WorkspaceRole;
+import com.taskmanager.repository.RefreshTokenRepository;
 import com.taskmanager.repository.UserRepository;
 import com.taskmanager.repository.WorkspaceMembershipRepository;
 import com.taskmanager.repository.WorkspaceRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,9 +17,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,7 +33,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Transactional
 class WorkspaceControllerTest {
 
     private static final String MOT_DE_PASSE = "MotDePasse123";
@@ -45,6 +47,9 @@ class WorkspaceControllerTest {
     private UserRepository userRepository;
 
     @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
     private WorkspaceRepository workspaceRepository;
 
     @Autowired
@@ -53,18 +58,39 @@ class WorkspaceControllerTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    private final List<String> usernamesCrees = new ArrayList<>();
+    private final List<Long> workspaceIdsCreees = new ArrayList<>();
+
+    @AfterEach
+    void nettoyage() {
+        for (Long workspaceId : workspaceIdsCreees) {
+            workspaceRepository.findById(workspaceId).ifPresent(workspaceRepository::delete);
+        }
+        workspaceIdsCreees.clear();
+
+        for (String username : usernamesCrees) {
+            userRepository.findByUsername(username).ifPresent(user -> {
+                refreshTokenRepository.findByUserId(user.getId()).forEach(refreshTokenRepository::delete);
+                userRepository.delete(user);
+            });
+        }
+        usernamesCrees.clear();
+    }
+
     @Test
     void creerWorkspace_201EtDevientOwner() throws Exception {
         String username = creerUtilisateur();
         String accessToken = login(username);
 
-        mockMvc.perform(post("/api/workspaces")
+        String body = mockMvc.perform(post("/api/workspaces")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Mon workspace\",\"description\":\"Une description\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Mon workspace"))
-                .andExpect(jsonPath("$.role").value("OWNER"));
+                .andExpect(jsonPath("$.role").value("OWNER"))
+                .andReturn().getResponse().getContentAsString();
+        workspaceIdsCreees.add(objectMapper.readTree(body).get("id").asLong());
 
         User user = userRepository.findByUsername(username).orElseThrow();
         assertThat(workspaceMembershipRepository.findByUserId(user.getId())).hasSize(1);
@@ -202,6 +228,7 @@ class WorkspaceControllerTest {
 
     private String creerUtilisateur() {
         String username = "u" + UUID.randomUUID().toString().substring(0, 8);
+        usernamesCrees.add(username);
         User user = new User();
         user.setUsername(username);
         user.setEmail(username + "@example.com");
@@ -218,6 +245,7 @@ class WorkspaceControllerTest {
         Workspace workspace = new Workspace();
         workspace.setName(nom);
         workspaceRepository.save(workspace);
+        workspaceIdsCreees.add(workspace.getId());
 
         WorkspaceMembership membership = new WorkspaceMembership();
         membership.setWorkspace(workspace);

@@ -76,12 +76,6 @@ public class WorkspaceService {
         Workspace workspace = findWorkspace(workspaceId);
         Long userId = currentUser(username).getId();
         accessGuard.requireRole(workspaceId, userId, WorkspaceRole.OWNER);
-
-        // Suppression explicite plutôt qu'un cascade JPA sur la collection : la collection en
-        // mémoire du parent n'est jamais synchronisée (memberships/boards ajoutés uniquement côté
-        // propriétaire de la relation), donc un cascade = CascadeType.REMOVE la trouve vide et ne
-        // supprime rien, laissant un TransientPropertyValueException au flush.
-        workspaceMembershipRepository.deleteAll(workspaceMembershipRepository.findByWorkspaceId(workspaceId));
         workspaceRepository.delete(workspace);
     }
 

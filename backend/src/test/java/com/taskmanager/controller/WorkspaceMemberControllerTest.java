@@ -4,9 +4,11 @@ import com.taskmanager.entity.User;
 import com.taskmanager.entity.Workspace;
 import com.taskmanager.entity.WorkspaceMembership;
 import com.taskmanager.entity.WorkspaceRole;
+import com.taskmanager.repository.RefreshTokenRepository;
 import com.taskmanager.repository.UserRepository;
 import com.taskmanager.repository.WorkspaceMembershipRepository;
 import com.taskmanager.repository.WorkspaceRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,9 +17,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,7 +32,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Transactional
 class WorkspaceMemberControllerTest {
 
     private static final String MOT_DE_PASSE = "MotDePasse123";
@@ -44,6 +46,9 @@ class WorkspaceMemberControllerTest {
     private UserRepository userRepository;
 
     @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
     private WorkspaceRepository workspaceRepository;
 
     @Autowired
@@ -51,6 +56,25 @@ class WorkspaceMemberControllerTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    private final List<String> usernamesCrees = new ArrayList<>();
+    private final List<Long> workspaceIdsCreees = new ArrayList<>();
+
+    @AfterEach
+    void nettoyage() {
+        for (Long workspaceId : workspaceIdsCreees) {
+            workspaceRepository.findById(workspaceId).ifPresent(workspaceRepository::delete);
+        }
+        workspaceIdsCreees.clear();
+
+        for (String username : usernamesCrees) {
+            userRepository.findByUsername(username).ifPresent(user -> {
+                refreshTokenRepository.findByUserId(user.getId()).forEach(refreshTokenRepository::delete);
+                userRepository.delete(user);
+            });
+        }
+        usernamesCrees.clear();
+    }
 
     @Test
     void ajouterMembre_201SiAdminPlus() throws Exception {
@@ -287,6 +311,7 @@ class WorkspaceMemberControllerTest {
 
     private String creerUtilisateur() {
         String username = "u" + UUID.randomUUID().toString().substring(0, 8);
+        usernamesCrees.add(username);
         User user = new User();
         user.setUsername(username);
         user.setEmail(username + "@example.com");
@@ -303,6 +328,7 @@ class WorkspaceMemberControllerTest {
         Workspace workspace = new Workspace();
         workspace.setName("Workspace de test");
         workspaceRepository.save(workspace);
+        workspaceIdsCreees.add(workspace.getId());
 
         WorkspaceMembership membership = new WorkspaceMembership();
         membership.setWorkspace(workspace);

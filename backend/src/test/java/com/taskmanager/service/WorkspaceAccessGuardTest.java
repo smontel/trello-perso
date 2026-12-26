@@ -2,6 +2,8 @@ package com.taskmanager.service;
 
 import com.taskmanager.entity.WorkspaceMembership;
 import com.taskmanager.entity.WorkspaceRole;
+import com.taskmanager.repository.BoardRepository;
+import com.taskmanager.repository.TaskColumnRepository;
 import com.taskmanager.repository.WorkspaceMembershipRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,11 +24,17 @@ class WorkspaceAccessGuardTest {
     @Mock
     private WorkspaceMembershipRepository workspaceMembershipRepository;
 
+    @Mock
+    private BoardRepository boardRepository;
+
+    @Mock
+    private TaskColumnRepository taskColumnRepository;
+
     private WorkspaceAccessGuard accessGuard;
 
     @BeforeEach
     void setUp() {
-        accessGuard = new WorkspaceAccessGuard(workspaceMembershipRepository);
+        accessGuard = new WorkspaceAccessGuard(workspaceMembershipRepository, boardRepository, taskColumnRepository);
     }
 
     @Test
@@ -72,6 +80,32 @@ class WorkspaceAccessGuardTest {
 
         assertThatThrownBy(() -> accessGuard.requireRole(1L, 1L, WorkspaceRole.ADMIN))
                 .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void requireRoleForBoard_404SiBoardInexistant() {
+        when(boardRepository.findWorkspaceIdById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> accessGuard.requireRoleForBoard(1L, 1L, WorkspaceRole.ADMIN))
+                .isInstanceOf(com.taskmanager.exception.ResourceNotFoundException.class);
+    }
+
+    @Test
+    void requireRoleForBoard_403SiRoleInsuffisant() {
+        when(boardRepository.findWorkspaceIdById(1L)).thenReturn(Optional.of(1L));
+        when(workspaceMembershipRepository.findByUserIdAndWorkspaceId(1L, 1L))
+                .thenReturn(Optional.of(membership(WorkspaceRole.MEMBER)));
+
+        assertThatThrownBy(() -> accessGuard.requireRoleForBoard(1L, 1L, WorkspaceRole.ADMIN))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void requireRoleForColumn_404SiColonneInexistante() {
+        when(taskColumnRepository.findWorkspaceIdById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> accessGuard.requireRoleForColumn(1L, 1L, WorkspaceRole.ADMIN))
+                .isInstanceOf(com.taskmanager.exception.ResourceNotFoundException.class);
     }
 
     private WorkspaceMembership membership(WorkspaceRole role) {
