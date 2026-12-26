@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface TaskColumnRepository extends JpaRepository<TaskColumn, Long> {
 
-    List<TaskColumn>findTByBoardIdOrderByPosition(Long boardId);
+    List<TaskColumn> findByBoardIdOrderByPosition(Long boardId);
 }

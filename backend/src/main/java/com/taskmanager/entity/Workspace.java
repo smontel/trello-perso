@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -26,7 +27,7 @@ public class Workspace {
     private String description;
 
     @OneToMany(mappedBy = "workspace")
-    private List<Board> boards;
+    private List<Board> boards = new ArrayList<>();
 
     @CreationTimestamp
     @Column(name="created_at")
@@ -36,8 +37,8 @@ public class Workspace {
     @Column(name="modified_at")
     private LocalDateTime updatedAt;
 
-    @OneToMany(mappedBy ="workspace")
-    private List<WorkspaceMembership> memberships;
+    @OneToMany(mappedBy = "workspace")
+    private List<WorkspaceMembership> memberships = new ArrayList<>();
 
 
 }

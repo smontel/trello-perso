@@ -26,7 +26,7 @@ public class Card {
     private String description;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "task_column_id")
+    @JoinColumn(name = "task_column_id", nullable = false)
     private TaskColumn taskColumn;
 
     @Column(nullable = false)

@@ -213,7 +213,7 @@ Cible : Resource Server natif de Spring + refresh token opaque. Elle remplace `J
 - **Évolutions proposées, non retenues à ce jour** : Flyway, `BaseEntity` commune, `Instant` au lieu de `LocalDateTime`, MapStruct
 
 ## Git
-- Branches `feature/xxx` et `fix/xxx`, Conventional Commits, commits petits et cohérents
+- Conventional Commits, commits petits et cohérents
 - Renommage de casse seule (`DTO` -> `Dto`) : `git mv` en deux temps, sinon Git ne le voit pas et la CI Linux échoue
 - Ne jamais lire, afficher ni committer `.env`
 
