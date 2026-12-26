@@ -66,7 +66,7 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.CONFLICT);
         problem.setTitle("Conflit");
-        problem.setDetail("Nom d'utilisateur ou email déjà utilisé");
+        problem.setDetail("Cette opération entre en conflit avec des données existantes");
         return problem;
     }
 

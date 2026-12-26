@@ -16,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -166,6 +167,51 @@ class AuthControllerRefreshTest {
 
         assertThat(tokens).isNotEmpty();
         assertThat(tokens).allSatisfy(token -> assertThat(token.getRevokedAt()).isNotNull());
+    }
+
+    @Test
+    void refresh_401SiTokenExpire() throws Exception {
+        String username = creerUtilisateur();
+        usernamesCrees.add(username);
+        User user = userRepository.findByUsername(username).orElseThrow();
+
+        String rawToken = creerRefreshTokenDirect(user, LocalDateTime.now().minusDays(1));
+
+        mockMvc.perform(post("/api/auth/refresh").cookie(new Cookie("refreshToken", rawToken)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refresh_401SiCompteDesactive() throws Exception {
+        String username = creerUtilisateur();
+        usernamesCrees.add(username);
+        User user = userRepository.findByUsername(username).orElseThrow();
+        user.setEnabled(false);
+        userRepository.save(user);
+
+        String rawToken = creerRefreshTokenDirect(user, LocalDateTime.now().plusDays(7));
+
+        mockMvc.perform(post("/api/auth/refresh").cookie(new Cookie("refreshToken", rawToken)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refresh_401SiCookieAbsent() throws Exception {
+        mockMvc.perform(post("/api/auth/refresh"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private String creerRefreshTokenDirect(User user, LocalDateTime expiresAt) {
+        String raw = refreshTokenGenerator.generate();
+
+        RefreshToken token = new RefreshToken();
+        token.setUser(user);
+        token.setTokenHash(refreshTokenGenerator.hash(raw));
+        token.setFamilyId(UUID.randomUUID());
+        token.setExpiresAt(expiresAt);
+
+        refreshTokenRepository.save(token);
+        return raw;
     }
 
     private Cookie loginEtRecupererCookie(String username) throws Exception {

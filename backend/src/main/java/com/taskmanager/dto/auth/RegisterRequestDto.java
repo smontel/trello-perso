@@ -20,12 +20,15 @@ public class RegisterRequestDto {
 
     @NotBlank(message = "L'email est obligatoire")
     @Email(message = "L'email n'est pas valide")
+    @Size(max = 255, message = "L'email ne doit pas dépasser 255 caractères")
     private String email;
 
     @NotBlank(message = "Le prénom est obligatoire")
+    @Size(max = 100, message = "Le prénom ne doit pas dépasser 100 caractères")
     private String firstName;
 
     @NotBlank(message = "Le nom est obligatoire")
+    @Size(max = 100, message = "Le nom ne doit pas dépasser 100 caractères")
     private String lastName;
 
     @NotBlank(message = "Le mot de passe est obligatoire")

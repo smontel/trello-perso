@@ -71,6 +71,17 @@ class AuthControllerRegisterTest {
     }
 
     @Test
+    void register_400SiPrenomTropLong() throws Exception {
+        RegisterRequestDto dto = creerDtoValide();
+        dto.setFirstName("a".repeat(101));
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void register_409SiUsernameDejaPris() throws Exception {
         RegisterRequestDto dto = creerDtoValide();
         usernamesCrees.add(dto.getUsername());
