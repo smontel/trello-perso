@@ -67,9 +67,10 @@ User 1--n WorkspaceMembership n--1 Workspace 1--n Board 1--n TaskColumn 1--n Car
 **Workspace**
 - `name` : String, non null
 - `description` : String, facultatif
-- `boards` : `List<Board>`, `mappedBy = "workspace"`
-- `memberships` : `List<WorkspaceMembership>`, `mappedBy = "workspace"`
+- `boards` : `List<Board>`, `mappedBy = "workspace"`, `cascade = CascadeType.REMOVE`
+- `memberships` : `List<WorkspaceMembership>`, `mappedBy = "workspace"`, `cascade = CascadeType.REMOVE`
 - Dates
+- Supprimer un workspace supprime ses boards (et transitivement colonnes/cartes) et ses memberships. Pas d'`orphanRemoval` : un déplacement se fait toujours par réaffectation du parent (`setTaskColumn(...)`), jamais en retirant un élément d'une collection parent en mémoire.
 
 **WorkspaceMembership**
 - `workspace` : ManyToOne, `workspace_id`
@@ -81,21 +82,21 @@ User 1--n WorkspaceMembership n--1 Workspace 1--n Board 1--n TaskColumn 1--n Car
 **Board**
 - `name` : String, non null
 - `workspace` : ManyToOne, `workspace_id`
-- `columns` : `List<TaskColumn>`, `mappedBy = "board"`
+- `columns` : `List<TaskColumn>`, `mappedBy = "board"`, `cascade = CascadeType.REMOVE`, `@OrderBy("position ASC")`
 - Dates
 
 **TaskColumn** (nommée ainsi pour éviter la confusion avec `@Column`)
 - `name` : String, non null
-- `position` : Integer, non null
+- `position` : Integer, non null. Espacées par 1000 (1000, 2000, 3000...) pour permettre l'insertion sans renumérotation systématique — détail dans « Positions, renumérotation et concurrence »
 - `board` : ManyToOne, `board_id`
-- `cards` : `List<Card>`, `mappedBy = "taskColumn"`
+- `cards` : `List<Card>`, `mappedBy = "taskColumn"`, `cascade = CascadeType.REMOVE`, `@OrderBy("position ASC")`
 - `version` : Long, `@Version`
 - Dates
 
 **Card**
 - `name` : String, non null (le champ s'appelle `name`, pas `title`)
 - `description` : `@Column(columnDefinition = "TEXT")`, sinon limitée à 255 caractères
-- `position` : Integer, non null
+- `position` : Integer, non null. Même logique d'espacement que `TaskColumn.position`
 - `priority` : `CustomPriority`, facultatif
 - `taskColumn` : ManyToOne, `task_column_id`
 - `version` : Long, `@Version`
@@ -108,16 +109,16 @@ User 1--n WorkspaceMembership n--1 Workspace 1--n Board 1--n TaskColumn 1--n Car
 - `expiresAt` : non null ; `revokedAt` : null tant que le token est valide ; `createdAt`
 
 **Enums**
-- `WorkspaceRole` : `OWNER, ADMIN, MEMBER`. OWNER évite un workspace sans administrateur.
+- `WorkspaceRole` : `OWNER, ADMIN, MEMBER`. OWNER évite un workspace sans administrateur. **L'ordre de déclaration est porteur de sens** : les droits s'implémentent par comparaison d'`ordinal()` (plus l'ordinal est petit, plus le rôle est puissant) — voir « Droits ». Un futur ajout de rôle doit respecter cet ordre ou revoir la comparaison.
 - `CustomPriority` : `CRITICAL, HIGH, MEDIUM, LOW`
 
 ### Repositories
 Naviguer par l'id de la relation : `findByWorkspaceId(Long)`, jamais `findByWorkspace(Long)`, qui échoue car la propriété est de type `Workspace`.
 - `UserRepository` : `findByUsername`, `existsByUsername`, `existsByEmail`
-- `WorkspaceMembershipRepository` : `findByUserId`, `findByUserIdAndWorkspaceId`
-- `BoardRepository` : `findByWorkspaceId`
-- `TaskColumnRepository` : `findByBoardIdOrderByPosition`
-- `CardRepository` : `findByTaskColumnIdOrderByPosition`
+- `WorkspaceMembershipRepository` : `findByUserId`, `findByUserIdAndWorkspaceId`, `findByWorkspaceId`, `findByUserIdFetchWorkspace` (jointure sur `workspace`, pour lister les workspaces d'un utilisateur sans N+1)
+- `BoardRepository` : `findByWorkspaceId`, `findWorkspaceIdById` (projection pour le contrôle des droits), `findByIdForUpdate` (`@Lock(PESSIMISTIC_WRITE)`, avant de créer/déplacer une colonne), `findByIdFetchColumns` (`LEFT JOIN FETCH columns`, une seule collection — voir « Positions, renumérotation et concurrence » pour pourquoi jamais deux `JOIN FETCH` de collections dans la même requête)
+- `TaskColumnRepository` : `findByBoardIdOrderByPosition`, `findWorkspaceIdById`, `findByIdForUpdate` (`@Lock(PESSIMISTIC_WRITE)`, avant de créer/déplacer une carte), `updatePosition` (`@Modifying(clearAutomatically = true)`, ne touche que `position`, jamais `version`)
+- `CardRepository` : `findByTaskColumnIdOrderByPosition`, `findByTaskColumnIdInOrderByPosition` (plusieurs colonnes à la fois, pour le détail d'un board), `findWorkspaceIdById`, `updatePosition` (`@Modifying(clearAutomatically = true)`)
 - `RefreshTokenRepository` : `findByTokenHash`, plus la révocation d'une famille
 
 ### Schéma
@@ -130,6 +131,18 @@ Naviguer par l'id de la relation : `findByWorkspaceId(Long)`, jamais `findByWork
 3. Le service la compare à celle de l'entité ; si elle diffère, 409.
 4. `ObjectOptimisticLockingFailureException` (requêtes simultanées) donne aussi 409.
 5. Après modification, faire un `flush` avant de mapper : sinon le DTO contient l'ancienne version et la modification suivante du client échoue en 409.
+
+## Positions, renumérotation et concurrence
+Positions espacées de 1000 (1000, 2000, 3000...) pour `TaskColumn` (dans un board) et `Card` (dans une colonne).
+
+**Calcul d'une position d'insertion** (composant `PositionAllocator`, partagé entre colonnes et cartes — il ne connaît que des `Long`, jamais `TaskColumn` ni `Card`) :
+- Milieu entier entre la position précédente et la position suivante.
+- Dernière position + 1000 en fin de liste.
+- Position du premier / 2 en début de liste (voisin virtuel à gauche = 0).
+- Si l'écart est ≤ 1 (plus de place), renumérotation de toute la liste concernée en une seule passe (`1000, 2000, 3000...`) via une requête `@Modifying(clearAutomatically = true)` qui ne touche que `position` — jamais le dirty-checking JPA, donc jamais d'incrément de `version` sur les éléments non déplacés. Après cette renumérotation, **toujours relire la liste depuis la base** avant de calculer la position finale et de construire la réponse (le contexte de persistance n'est pas à jour après un bulk update).
+- Avant de chercher le voisin suivant, **exclure l'élément déplacé de la liste lue** (sinon un réordonnancement dans la même liste fausse le calcul).
+
+**Concurrence sur création/déplacement** : verrou `PESSIMISTIC_WRITE` posé sur l'entité **parente**, jamais sur les lignes enfants — `TaskColumn` pour créer ou déplacer une carte, `Board` pour créer ou déplacer une colonne. Puis seulement, lecture de la liste des enfants (requête ordonnée simple, sans hint de verrou : toute écriture sur les enfants passe par ce verrou préalable sur le parent). Ce verrou couvre aussi le cas d'une liste cible vide, ce qu'un verrou posé sur les lignes enfants ne couvrirait pas.
 
 ## DTO et mappers
 - Jamais d'entité dans l'API, ni en entrée (mass assignment) ni en sortie (fuite du hash, boucles JSON).
@@ -149,16 +162,30 @@ Naviguer par l'id de la relation : `findByWorkspaceId(Long)`, jamais `findByWork
 - `spring.jpa.open-in-view=false`
 - Une entité gérée se modifie sans `save()` : Hibernate détecte le changement
 - Pas d'appel interne à une méthode `@Transactional` de la même classe : il contourne le proxy
-- Créer un board crée aussi « À faire », « En cours », « Terminé » (positions 0, 1, 2), dans la même transaction
-- Chaque opération vérifie l'appartenance au workspace, en remontant carte -> colonne -> board -> workspace
+- Créer un board crée aussi « À faire », « En cours », « Terminé » (positions 1000, 2000, 3000), dans la même transaction
+- Chaque opération vérifie l'appartenance au workspace, en remontant carte -> colonne -> board -> workspace, via l'unique composant `WorkspaceAccessGuard` (voir « Droits »)
+
+## Droits
+Chaque rôle a aussi les droits du suivant (`OWNER` ⊃ `ADMIN` ⊃ `MEMBER`) :
+- **OWNER** (+ droits ADMIN et MEMBER) : supprimer le workspace
+- **ADMIN** (+ droits MEMBER) : renommer le workspace, gérer les membres, les boards, les colonnes
+- **MEMBER** : lire (workspace, boards, colonnes, cartes), gérer les cartes
+
+Le créateur d'un workspace devient automatiquement OWNER. Un seul OWNER par workspace, jamais retirable ni rétrogradable (même par lui-même) → 409 avec le message exact « Le propriétaire du workspace ne peut être ni retiré ni rétrogradé ». Un ADMIN ou un MEMBER peut en revanche se retirer lui-même d'un workspace. Le changement de rôle n'accepte que `ADMIN`/`MEMBER` en entrée ; `OWNER` envoyé par le client → 400. Ajouter un membre par username le crée toujours `MEMBER` ; la promotion passe par un changement de rôle séparé.
+
+Composant unique : `WorkspaceAccessGuard` (package `service`), avec `requireMembership` et `requireRole(minRole)` comparant les `ordinal()` de `WorkspaceRole`, plus un résolveur par type de ressource (`requireRoleForBoard`, `requireRoleForColumn`, `requireRoleForCard`) qui retrouve le workspace en remontant la hiérarchie. Réutilisé par tous les services métier, jamais dupliqué.
+
+Ordre des contrôles pour la gestion des membres (changement de rôle, retrait) : appelant non membre → 403 ; (changement de rôle) rôle demandé == OWNER → 400 ; membership cible absente ou d'un autre workspace → 404 ; rôle de l'appelant insuffisant (sauf auto-retrait) → 403 ; cible OWNER → 409.
+
+Ordre des contrôles pour `PATCH /api/cards/{id}/move` (et, par analogie sans la notion de board, pour le déplacement d'une colonne) : carte inexistante → 404 ; non-membre/rôle insuffisant → 403 (avant de révéler l'existence de la colonne cible) ; colonne cible inexistante → 404 ; colonne d'un autre board ou `previousCardId` == carte déplacée → 400 ; version périmée → 409 ; `previousCardId` absent de la colonne cible après verrouillage (écran périmé) → 409.
 
 ## Erreurs
 `@RestControllerAdvice` unique, réponses en `ProblemDetail` :
-- 400 : validation
+- 400 : validation, et règles métier de forme (rôle `OWNER` demandé, colonne cible d'un autre board, `previousId` == élément déplacé) via `InvalidRequestException`
 - 401 : non authentifié, identifiants invalides (même message pour username ou mot de passe faux), refresh token refusé
 - 403 : authentifié mais non membre, ou rôle insuffisant
 - 404 : ressource introuvable
-- 409 : conflit de version, username ou email déjà pris. Intercepter aussi `DataIntegrityViolationException` : `existsBy...` ne protège pas de deux inscriptions simultanées.
+- 409 : conflit de version (comparaison explicite ou `ObjectOptimisticLockingFailureException`), username ou email déjà pris, protection de l'OWNER, pointeur de déplacement périmé — via `ConflictException` pour les cas métier à message libre. Intercepter aussi `DataIntegrityViolationException` : `existsBy...` ne protège pas de deux inscriptions simultanées.
 
 Les 401 de la chaîne de filtres n'atteignent pas l'advice : ils se configurent dans `SecurityConfig`.
 
@@ -202,9 +229,6 @@ Cible : Resource Server natif de Spring + refresh token opaque. Elle remplace `J
 - Déplacement de carte : mise à jour optimiste, rollback et message sur 409
 
 ## À trancher : pose la question, ne choisis pas seul
-- **Positions des cartes** : renuméroter la colonne ou espacer les positions. Renuméroter via les entités incrémente la `version` des voisines et peut créer de faux 409.
-- **Suppressions** : aucune cascade n'est définie. Supprimer un workspace, un board ou une colonne non vide échoue aujourd'hui sur la clé étrangère.
-- **Droits exacts** de OWNER, ADMIN et MEMBER
 - **Évolutions proposées, non retenues à ce jour** : Flyway, `BaseEntity` commune, `Instant` au lieu de `LocalDateTime`, MapStruct
 
 ## Git
