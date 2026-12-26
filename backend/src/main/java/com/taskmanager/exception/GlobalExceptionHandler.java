@@ -69,4 +69,12 @@ public class GlobalExceptionHandler {
         problem.setDetail("Nom d'utilisateur ou email déjà utilisé");
         return problem;
     }
+
+    @ExceptionHandler(RefreshTokenInvalidException.class)
+    public ProblemDetail handleRefreshTokenInvalid(RefreshTokenInvalidException ex) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.UNAUTHORIZED);
+        problem.setTitle("Non authentifié");
+        problem.setDetail("Refresh token refusé");
+        return problem;
+    }
 }
