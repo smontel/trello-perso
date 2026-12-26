@@ -23,3 +23,7 @@ logs/
 # ===== Filet de sécurité (déjà couverts par les .gitignore des sous-projets) =====
 node_modules/
 target/
+
+# ===== Fichiers personnels =====
+CLAUDE.local.md
+PLANNING.local.md
