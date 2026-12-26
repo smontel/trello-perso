@@ -14,21 +14,21 @@ import lombok.Setter;
 @AllArgsConstructor
 public class RegisterRequestDto {
 
-    @NotBlank
-    @Size(min = 3, max = 30)
+    @NotBlank(message = "Le nom d'utilisateur est obligatoire")
+    @Size(min = 3, max = 30, message = "Le nom d'utilisateur doit contenir entre 3 et 30 caractères")
     private String username;
 
-    @NotBlank
-    @Email
+    @NotBlank(message = "L'email est obligatoire")
+    @Email(message = "L'email n'est pas valide")
     private String email;
 
-    @NotBlank
+    @NotBlank(message = "Le prénom est obligatoire")
     private String firstName;
 
-    @NotBlank
+    @NotBlank(message = "Le nom est obligatoire")
     private String lastName;
 
-    @NotBlank
-    @Size(min = 8, max = 72)
+    @NotBlank(message = "Le mot de passe est obligatoire")
+    @Size(min = 8, max = 72, message = "Le mot de passe doit contenir entre 8 et 72 caractères")
     private String password;
 }
