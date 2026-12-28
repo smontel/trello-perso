@@ -219,9 +219,14 @@ Cible : Resource Server natif de Spring + refresh token opaque. Elle remplace `J
 
 ## Temps réel
 - Le navigateur ne peut pas envoyer `Authorization` au handshake : `/ws/**` est ouvert, le JWT est vérifié au `CONNECT` STOMP par un `ChannelInterceptor`
+- Au `CONNECT`, le `ChannelInterceptor` associe l'utilisateur authentifié à la session (`accessor.setUser(...)`), pour le retrouver au `SUBSCRIBE` sans revérifier le JWT à chaque frame
+- Origines autorisées explicites pour le handshake WebSocket, lues depuis la config (même logique que `app.cors.allowed-origins`) — jamais `*`
+- Refus par défaut : seul `SUBSCRIBE` sur `/topic/boards/{id}` est autorisé (après vérification d'appartenance au workspace du board) ; tout autre topic, et tout `SEND` venant d'un client, est rejeté. Les clients ne publient jamais directement sur un topic, ils passent par l'API HTTP ; le serveur est la seule source des événements STOMP
 - L'appartenance au workspace est vérifiée au `SUBSCRIBE`
-- Diffusion après le commit de la transaction, jamais avant
+- Diffusion via `@TransactionalEventListener(phase = AFTER_COMMIT)`, jamais avant le commit
 - L'auteur reçoit aussi son message : le client ne doit pas appliquer le changement deux fois
+
+**Tests d'intégration** : `CONNECT` sans token refusé ; `SUBSCRIBE` d'un non-membre du workspace refusé ; `SUBSCRIBE` d'un membre accepté et événement reçu après l'action correspondante.
 
 ## Frontend
 - TypeScript `strict` et `strictTemplates`. Composants standalone, un dossier par fonctionnalité, smart / présentation
