@@ -47,3 +47,4 @@ jobs:
           cd frontend
           npm ci
           npm run test -- --watch=false
+          npm run build

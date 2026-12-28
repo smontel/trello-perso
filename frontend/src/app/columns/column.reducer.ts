@@ -1,5 +1,6 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 
+import { upsertIfNewer, upsertManyIfNewer } from '../shared/entity-version-guard';
 import { ColumnActions } from './column.actions';
 import { columnAdapter, ColumnState, initialColumnState } from './column.state';
 
@@ -14,8 +15,8 @@ export const columnFeature = createFeature({
     ),
     on(ColumnActions.loadBoardColumnsFailure, (state, { error }): ColumnState => ({ ...state, status: 'error', error })),
 
-    on(ColumnActions.createColumnSuccess, (state, { column }): ColumnState => columnAdapter.upsertOne(column, state)),
-    on(ColumnActions.updateColumnSuccess, (state, { column }): ColumnState => columnAdapter.upsertOne(column, state)),
+    on(ColumnActions.createColumnSuccess, (state, { column }): ColumnState => upsertIfNewer(columnAdapter, column, state)),
+    on(ColumnActions.updateColumnSuccess, (state, { column }): ColumnState => upsertIfNewer(columnAdapter, column, state)),
     on(ColumnActions.deleteColumnSuccess, (state, { id }): ColumnState => columnAdapter.removeOne(id, state)),
 
     on(ColumnActions.moveColumn, (state, { id, optimisticPosition }): ColumnState =>
@@ -25,7 +26,7 @@ export const columnFeature = createFeature({
       )
     ),
     on(ColumnActions.moveColumnSuccess, (state, { movedColumn, boardColumns }): ColumnState =>
-      columnAdapter.upsertMany([movedColumn, ...boardColumns], {
+      upsertManyIfNewer(columnAdapter, [movedColumn, ...boardColumns], {
         ...state,
         movingIds: state.movingIds.filter((movingId) => movingId !== movedColumn.id)
       })

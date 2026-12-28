@@ -1,6 +1,7 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 
 import { ColumnActions } from '../columns/column.actions';
+import { upsertIfNewer, upsertManyIfNewer } from '../shared/entity-version-guard';
 import { CardActions } from './card.actions';
 import { cardAdapter, CardState, initialCardState } from './card.state';
 
@@ -19,8 +20,8 @@ export const cardFeature = createFeature({
       cardAdapter.removeMany((card) => card.columnId === id, state)
     ),
 
-    on(CardActions.createCardSuccess, (state, { card }): CardState => cardAdapter.upsertOne(card, state)),
-    on(CardActions.updateCardSuccess, (state, { card }): CardState => cardAdapter.upsertOne(card, state)),
+    on(CardActions.createCardSuccess, (state, { card }): CardState => upsertIfNewer(cardAdapter, card, state)),
+    on(CardActions.updateCardSuccess, (state, { card }): CardState => upsertIfNewer(cardAdapter, card, state)),
     on(CardActions.loadCardSuccess, (state, { card }): CardState => cardAdapter.upsertOne(card, state)),
     on(CardActions.deleteCardSuccess, (state, { id }): CardState => cardAdapter.removeOne(id, state)),
 
@@ -31,7 +32,7 @@ export const cardFeature = createFeature({
       )
     ),
     on(CardActions.moveCardSuccess, (state, { movedCard, columnCards }): CardState =>
-      cardAdapter.upsertMany([movedCard, ...columnCards], {
+      upsertManyIfNewer(cardAdapter, [movedCard, ...columnCards], {
         ...state,
         movingIds: state.movingIds.filter((movingId) => movingId !== movedCard.id)
       })
