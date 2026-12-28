@@ -12,6 +12,7 @@ import { ColumnActions } from '../../../columns/column.actions';
 import { Column } from '../../../columns/column.models';
 import { selectAllColumns, selectColumnError, selectColumnStatus, selectMovingColumnIds } from '../../../columns/column.selectors';
 import { ColumnComponent } from '../../../columns/column/column';
+import { BoardRealtimeService } from '../../../realtime/board-realtime.service';
 import { WorkspaceActions } from '../../../workspaces/workspace.actions';
 import { selectWorkspaceEntities } from '../../../workspaces/workspace.selectors';
 import { selectBoardEntities } from '../../board.selectors';
@@ -26,6 +27,7 @@ export class BoardPage {
   private readonly fb = inject(FormBuilder);
   private readonly store = inject(Store);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly realtime = inject(BoardRealtimeService);
 
   readonly id = input.required<string>();
 
@@ -66,11 +68,13 @@ export class BoardPage {
       this.store.dispatch(ColumnActions.clearColumns());
       this.store.dispatch(CardActions.clearCards());
       this.store.dispatch(ColumnActions.loadBoardColumns({ boardId }));
+      this.realtime.connect(boardId);
     });
 
     this.destroyRef.onDestroy(() => {
       this.store.dispatch(ColumnActions.clearColumns());
       this.store.dispatch(CardActions.clearCards());
+      this.realtime.disconnect();
     });
   }
 
