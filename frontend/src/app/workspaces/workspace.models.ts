@@ -13,3 +13,8 @@ export interface WorkspaceCreateRequest {
   name: string;
   description?: string;
 }
+
+export interface WorkspaceUpdateRequest {
+  name: string;
+  description?: string;
+}

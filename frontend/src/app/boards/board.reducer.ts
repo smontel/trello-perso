@@ -20,6 +20,9 @@ export const boardFeature = createFeature({
     ),
     on(BoardActions.createBoardFailure, (state, { error }): BoardState => ({ ...state, status: 'error', error })),
 
-    on(BoardActions.loadBoardDetailSuccess, (state, { board }): BoardState => boardAdapter.upsertOne(board, state))
+    on(BoardActions.loadBoardDetailSuccess, (state, { board }): BoardState => boardAdapter.upsertOne(board, state)),
+
+    on(BoardActions.updateBoardSuccess, (state, { board }): BoardState => boardAdapter.upsertOne(board, state)),
+    on(BoardActions.deleteBoardSuccess, (state, { id }): BoardState => boardAdapter.removeOne(id, state))
   )
 });

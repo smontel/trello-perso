@@ -9,3 +9,30 @@
 .error {
   color: var(--mat-sys-error);
 }
+
+.rename-form {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.inline-icon-button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.25rem;
+
+  ::ng-deep .mat-mdc-button-touch-target {
+    width: 28px;
+    height: 28px;
+  }
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}

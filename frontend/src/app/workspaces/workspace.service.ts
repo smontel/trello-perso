@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { Workspace, WorkspaceCreateRequest } from './workspace.models';
+import { Workspace, WorkspaceCreateRequest, WorkspaceUpdateRequest } from './workspace.models';
 
 @Injectable({ providedIn: 'root' })
 export class WorkspaceApiService {
@@ -16,5 +16,13 @@ export class WorkspaceApiService {
 
   create(request: WorkspaceCreateRequest): Observable<Workspace> {
     return this.http.post<Workspace>(this.baseUrl, request);
+  }
+
+  update(id: number, request: WorkspaceUpdateRequest): Observable<Workspace> {
+    return this.http.patch<Workspace>(`${this.baseUrl}/${id}`, request);
+  }
+
+  remove(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
 }

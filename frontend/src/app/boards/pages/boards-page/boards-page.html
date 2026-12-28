@@ -3,7 +3,7 @@
     <mat-card-title>{{ workspace()?.name ?? 'Workspace' }} — boards</mat-card-title>
   </mat-card-header>
   <mat-card-content>
-    @if (canCreateBoard()) {
+    @if (canManage()) {
       <form [formGroup]="form" (ngSubmit)="submit()" class="create-form">
         <mat-form-field appearance="outline">
           <mat-label>Nom du board</mat-label>
@@ -24,13 +24,35 @@
     } @else if (boards().length === 0) {
       <p>Aucun board pour le moment.</p>
     } @else {
-      <mat-nav-list>
+      <mat-list>
         @for (board of boards(); track board.id) {
-          <a mat-list-item [routerLink]="['/boards', board.id]">
-            <span matListItemTitle>{{ board.name }}</span>
-          </a>
+          <mat-list-item>
+            @if (editingId() === board.id) {
+              <form [formGroup]="renameForm" (ngSubmit)="submitRename(board)" class="rename-form">
+                <mat-form-field appearance="outline">
+                  <input matInput formControlName="name" />
+                </mat-form-field>
+                <button mat-icon-button type="submit" aria-label="Valider"><mat-icon>check</mat-icon></button>
+                <button mat-icon-button type="button" (click)="cancelRename()" aria-label="Annuler">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </form>
+            } @else {
+              <span matListItemTitle>
+                <a [routerLink]="['/boards', board.id]">{{ board.name }}</a>
+                @if (canManage()) {
+                  <button class="inline-icon-button" mat-icon-button (click)="startRename(board)" aria-label="Renommer">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button class="inline-icon-button" mat-icon-button (click)="deleteBoard(board)" aria-label="Supprimer">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                }
+              </span>
+            }
+          </mat-list-item>
         }
-      </mat-nav-list>
+      </mat-list>
     }
 
     <p><a routerLink="/workspaces">Retour aux workspaces</a></p>

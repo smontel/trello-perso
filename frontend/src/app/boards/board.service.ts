@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { Board, BoardCreateRequest, BoardDetail } from './board.models';
+import { Board, BoardCreateRequest, BoardDetail, BoardUpdateRequest } from './board.models';
 
 @Injectable({ providedIn: 'root' })
 export class BoardApiService {
@@ -20,5 +20,13 @@ export class BoardApiService {
 
   get(id: number): Observable<BoardDetail> {
     return this.http.get<BoardDetail>(`${this.apiUrl}/boards/${id}`);
+  }
+
+  update(id: number, request: BoardUpdateRequest): Observable<Board> {
+    return this.http.patch<Board>(`${this.apiUrl}/boards/${id}`, request);
+  }
+
+  remove(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/boards/${id}`);
   }
 }

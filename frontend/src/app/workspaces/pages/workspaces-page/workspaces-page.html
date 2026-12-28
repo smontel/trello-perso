@@ -28,15 +28,42 @@
     } @else {
       <mat-list>
         @for (workspace of workspaces(); track workspace.id) {
-          <mat-list-item>
-            <span matListItemTitle>
-              <a [routerLink]="['/workspaces', workspace.id, 'boards']">{{ workspace.name }}</a>
-            </span>
-            <span matListItemLine>
-              {{ workspace.role }}
-              · <a [routerLink]="['/workspaces', workspace.id, 'members']">Membres</a>
-            </span>
-          </mat-list-item>
+          @if (editingId() === workspace.id) {
+            <mat-list-item>
+              <form [formGroup]="renameForm" (ngSubmit)="submitRename(workspace)" class="rename-form">
+                <mat-form-field appearance="outline">
+                  <input matInput formControlName="name" />
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <input matInput formControlName="description" placeholder="Description" />
+                </mat-form-field>
+                <button mat-icon-button type="submit" aria-label="Valider"><mat-icon>check</mat-icon></button>
+                <button mat-icon-button type="button" (click)="cancelRename()" aria-label="Annuler">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </form>
+            </mat-list-item>
+          } @else {
+            <mat-list-item>
+              <span matListItemTitle>
+                <a [routerLink]="['/workspaces', workspace.id, 'boards']">{{ workspace.name }}</a>
+              </span>
+              <span matListItemLine>
+                {{ workspace.role }}
+                · <a [routerLink]="['/workspaces', workspace.id, 'members']">Membres</a>
+                @if (canManage(workspace)) {
+                  · <button class="inline-icon-button" mat-icon-button (click)="startRename(workspace)" aria-label="Renommer">
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                }
+                @if (canDelete(workspace)) {
+                  <button class="inline-icon-button" mat-icon-button (click)="deleteWorkspace(workspace)" aria-label="Supprimer">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                }
+              </span>
+            </mat-list-item>
+          }
         }
       </mat-list>
     }

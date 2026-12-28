@@ -15,3 +15,7 @@ export interface BoardDetail extends Board {
 export interface BoardCreateRequest {
   name: string;
 }
+
+export interface BoardUpdateRequest {
+  name: string;
+}
