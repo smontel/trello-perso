@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { catchError, map, mergeMap, of } from 'rxjs';
 
+import { ColumnActions } from '../columns/column.actions';
 import { NotificationService } from '../shared/notification.service';
 import { httpErrorMessage } from '../shared/http-error';
 import { CardActions } from './card.actions';
@@ -69,6 +70,25 @@ export class CardEffects {
           catchError((error: unknown) => {
             this.notifications.error(httpErrorMessage(error));
             return of(CardActions.deleteCardFailure({ error: httpErrorMessage(error) }));
+          })
+        )
+      )
+    )
+  );
+
+  moveCard$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(CardActions.moveCard),
+      mergeMap(({ id, boardId, previous, request }) =>
+        this.api.move(id, request).pipe(
+          map(({ movedCard, columnCards }) => CardActions.moveCardSuccess({ movedCard, columnCards })),
+          catchError((error: unknown) => {
+            if (error instanceof HttpErrorResponse && error.status === 409) {
+              this.notifications.error('Conflit de version pendant le déplacement de la carte. Board rechargé.');
+              return of(CardActions.moveCardFailure({ previous }), ColumnActions.loadBoardColumns({ boardId }));
+            }
+            this.notifications.error(httpErrorMessage(error));
+            return of(CardActions.moveCardFailure({ previous }));
           })
         )
       )

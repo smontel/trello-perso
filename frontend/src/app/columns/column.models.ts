@@ -22,3 +22,13 @@ export interface ColumnUpdateRequest {
   name: string;
   version: number;
 }
+
+export interface ColumnMoveRequest {
+  previousColumnId?: number;
+  version: number;
+}
+
+export interface ColumnMoveResult {
+  movedColumn: Column;
+  boardColumns: Column[];
+}

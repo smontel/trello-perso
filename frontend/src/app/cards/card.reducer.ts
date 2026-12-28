@@ -24,6 +24,25 @@ export const cardFeature = createFeature({
     on(CardActions.loadCardSuccess, (state, { card }): CardState => cardAdapter.upsertOne(card, state)),
     on(CardActions.deleteCardSuccess, (state, { id }): CardState => cardAdapter.removeOne(id, state)),
 
+    on(CardActions.moveCard, (state, { id, request, optimisticPosition }): CardState =>
+      cardAdapter.updateOne(
+        { id, changes: { columnId: request.targetColumnId, position: optimisticPosition } },
+        { ...state, movingIds: [...state.movingIds, id] }
+      )
+    ),
+    on(CardActions.moveCardSuccess, (state, { movedCard, columnCards }): CardState =>
+      cardAdapter.upsertMany([movedCard, ...columnCards], {
+        ...state,
+        movingIds: state.movingIds.filter((movingId) => movingId !== movedCard.id)
+      })
+    ),
+    on(CardActions.moveCardFailure, (state, { previous }): CardState =>
+      cardAdapter.upsertOne(previous, {
+        ...state,
+        movingIds: state.movingIds.filter((movingId) => movingId !== previous.id)
+      })
+    ),
+
     on(CardActions.clearCards, (): CardState => initialCardState)
   )
 });

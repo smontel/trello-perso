@@ -1,7 +1,7 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
 
 import { Card } from '../cards/card.models';
-import { Column, ColumnCreateRequest, ColumnUpdateRequest } from './column.models';
+import { Column, ColumnCreateRequest, ColumnMoveRequest, ColumnMoveResult, ColumnUpdateRequest } from './column.models';
 
 export const ColumnActions = createActionGroup({
   source: 'Column',
@@ -21,6 +21,16 @@ export const ColumnActions = createActionGroup({
     'Delete Column': props<{ id: number }>(),
     'Delete Column Success': props<{ id: number }>(),
     'Delete Column Failure': props<{ error: string }>(),
+
+    'Move Column': props<{
+      id: number;
+      boardId: number;
+      previous: Column;
+      optimisticPosition: number;
+      request: ColumnMoveRequest;
+    }>(),
+    'Move Column Success': props<ColumnMoveResult>(),
+    'Move Column Failure': props<{ previous: Column }>(),
 
     'Clear Columns': emptyProps()
   }

@@ -1,3 +1,4 @@
+import { CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,7 +10,8 @@ import { MatInputModule } from '@angular/material/input';
 import { Store } from '@ngrx/store';
 
 import { CardActions } from '../../cards/card.actions';
-import { selectCardsByColumn } from '../../cards/card.selectors';
+import { Card } from '../../cards/card.models';
+import { selectCardsByColumn, selectMovingCardIds } from '../../cards/card.selectors';
 import { CardComponent } from '../../cards/card/card';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
 import { ColumnActions } from '../column.actions';
@@ -17,7 +19,17 @@ import { Column } from '../column.models';
 
 @Component({
   selector: 'app-column',
-  imports: [ReactiveFormsModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, CardComponent],
+  imports: [
+    ReactiveFormsModule,
+    MatCardModule,
+    MatButtonModule,
+    MatIconModule,
+    MatFormFieldModule,
+    MatInputModule,
+    CardComponent,
+    CdkDropList,
+    CdkDrag
+  ],
   templateUrl: './column.html',
   styleUrl: './column.scss'
 })
@@ -29,9 +41,17 @@ export class ColumnComponent {
   readonly column = input.required<Column>();
   readonly boardId = input.required<number>();
   readonly canManage = input.required<boolean>();
+  readonly connectedListIds = input.required<string[]>();
+
+  protected readonly dropListId = computed(() => `cards-${this.column().id}`);
 
   private readonly cardsByColumn = this.store.selectSignal(selectCardsByColumn);
   protected readonly cards = computed(() => this.cardsByColumn()[this.column().id] ?? []);
+
+  private readonly movingCardIds = this.store.selectSignal(selectMovingCardIds);
+  protected isCardMoving(id: number): boolean {
+    return this.movingCardIds().includes(id);
+  }
 
   protected readonly editing = signal(false);
 
@@ -92,5 +112,37 @@ export class ColumnComponent {
     }
     this.store.dispatch(CardActions.createCard({ columnId: this.column().id, request: this.cardForm.getRawValue() }));
     this.cardForm.reset({ name: '' });
+  }
+
+  protected onCardDropped(event: CdkDragDrop<Card[]>): void {
+    if (event.previousContainer === event.container && event.previousIndex === event.currentIndex) {
+      return;
+    }
+
+    const movedCard = event.item.data as Card;
+    const targetCards = [...event.container.data];
+
+    if (event.previousContainer === event.container) {
+      moveItemInArray(targetCards, event.previousIndex, event.currentIndex);
+    } else {
+      const sourceCards = [...event.previousContainer.data];
+      transferArrayItem(sourceCards, targetCards, event.previousIndex, event.currentIndex);
+    }
+
+    const previousCard = targetCards[event.currentIndex - 1] as Card | undefined;
+    const nextCard = targetCards[event.currentIndex + 1] as Card | undefined;
+    const optimisticPosition = nextCard
+      ? ((previousCard?.position ?? 0) + nextCard.position) / 2
+      : (previousCard?.position ?? 0) + 1000;
+
+    this.store.dispatch(
+      CardActions.moveCard({
+        id: movedCard.id,
+        boardId: this.boardId(),
+        previous: movedCard,
+        optimisticPosition,
+        request: { targetColumnId: this.column().id, previousCardId: previousCard?.id, version: movedCard.version }
+      })
+    );
   }
 }

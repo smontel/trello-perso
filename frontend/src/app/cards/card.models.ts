@@ -31,3 +31,14 @@ export interface CardUpdateRequest {
   priority?: CardPriority;
   version: number;
 }
+
+export interface CardMoveRequest {
+  targetColumnId: number;
+  previousCardId?: number;
+  version: number;
+}
+
+export interface CardMoveResult {
+  movedCard: Card;
+  columnCards: Card[];
+}

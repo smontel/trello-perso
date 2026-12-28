@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { Card, CardCreateRequest, CardUpdateRequest } from './card.models';
+import { Card, CardCreateRequest, CardMoveRequest, CardMoveResult, CardUpdateRequest } from './card.models';
 
 @Injectable({ providedIn: 'root' })
 export class CardApiService {
@@ -24,5 +24,9 @@ export class CardApiService {
 
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/cards/${id}`);
+  }
+
+  move(id: number, request: CardMoveRequest): Observable<CardMoveResult> {
+    return this.http.patch<CardMoveResult>(`${this.apiUrl}/cards/${id}/move`, request);
   }
 }

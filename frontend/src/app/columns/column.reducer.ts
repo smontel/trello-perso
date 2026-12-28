@@ -18,6 +18,25 @@ export const columnFeature = createFeature({
     on(ColumnActions.updateColumnSuccess, (state, { column }): ColumnState => columnAdapter.upsertOne(column, state)),
     on(ColumnActions.deleteColumnSuccess, (state, { id }): ColumnState => columnAdapter.removeOne(id, state)),
 
+    on(ColumnActions.moveColumn, (state, { id, optimisticPosition }): ColumnState =>
+      columnAdapter.updateOne(
+        { id, changes: { position: optimisticPosition } },
+        { ...state, movingIds: [...state.movingIds, id] }
+      )
+    ),
+    on(ColumnActions.moveColumnSuccess, (state, { movedColumn, boardColumns }): ColumnState =>
+      columnAdapter.upsertMany([movedColumn, ...boardColumns], {
+        ...state,
+        movingIds: state.movingIds.filter((movingId) => movingId !== movedColumn.id)
+      })
+    ),
+    on(ColumnActions.moveColumnFailure, (state, { previous }): ColumnState =>
+      columnAdapter.upsertOne(previous, {
+        ...state,
+        movingIds: state.movingIds.filter((movingId) => movingId !== previous.id)
+      })
+    ),
+
     on(ColumnActions.clearColumns, (): ColumnState => initialColumnState)
   )
 });

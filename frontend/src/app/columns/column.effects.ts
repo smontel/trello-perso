@@ -82,4 +82,23 @@ export class ColumnEffects {
       )
     )
   );
+
+  moveColumn$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(ColumnActions.moveColumn),
+      mergeMap(({ id, boardId, previous, request }) =>
+        this.api.move(id, request).pipe(
+          map(({ movedColumn, boardColumns }) => ColumnActions.moveColumnSuccess({ movedColumn, boardColumns })),
+          catchError((error: unknown) => {
+            if (error instanceof HttpErrorResponse && error.status === 409) {
+              this.notifications.error('Conflit de version pendant le déplacement de la colonne. Board rechargé.');
+              return of(ColumnActions.moveColumnFailure({ previous }), ColumnActions.loadBoardColumns({ boardId }));
+            }
+            this.notifications.error(httpErrorMessage(error));
+            return of(ColumnActions.moveColumnFailure({ previous }));
+          })
+        )
+      )
+    )
+  );
 }

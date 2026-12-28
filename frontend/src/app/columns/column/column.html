@@ -21,11 +21,20 @@
     }
   </div>
   <mat-card-content>
-    @for (card of cards(); track card.id) {
-      <app-card [card]="card" />
-    } @empty {
-      <p class="empty">Aucune carte.</p>
-    }
+    <div
+      class="cards"
+      cdkDropList
+      [id]="dropListId()"
+      [cdkDropListData]="cards()"
+      [cdkDropListConnectedTo]="connectedListIds()"
+      (cdkDropListDropped)="onCardDropped($event)"
+    >
+      @for (card of cards(); track card.id) {
+        <app-card cdkDrag [cdkDragData]="card" [cdkDragDisabled]="isCardMoving(card.id)" [card]="card" />
+      } @empty {
+        <p class="empty">Aucune carte.</p>
+      }
+    </div>
 
     <form [formGroup]="cardForm" (ngSubmit)="submitCard()" class="card-form">
       <mat-form-field appearance="outline">

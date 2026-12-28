@@ -4,6 +4,8 @@ import { cardFeature } from './card.reducer';
 import { cardAdapter } from './card.state';
 import { Card } from './card.models';
 
+export const { selectMovingIds: selectMovingCardIds } = cardFeature;
+
 export const { selectAll: selectAllCardsUnsorted } = cardAdapter.getSelectors(cardFeature.selectCardsState);
 
 export const selectAllCards = createSelector(selectAllCardsUnsorted, (cards) =>

@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { Column, ColumnCreateRequest, ColumnUpdateRequest } from './column.models';
+import { Column, ColumnCreateRequest, ColumnMoveRequest, ColumnMoveResult, ColumnUpdateRequest } from './column.models';
 
 @Injectable({ providedIn: 'root' })
 export class ColumnApiService {
@@ -20,5 +20,9 @@ export class ColumnApiService {
 
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/columns/${id}`);
+  }
+
+  move(id: number, request: ColumnMoveRequest): Observable<ColumnMoveResult> {
+    return this.http.patch<ColumnMoveResult>(`${this.apiUrl}/columns/${id}/move`, request);
   }
 }

@@ -22,9 +22,17 @@
 } @else if (columns().length === 0) {
   <p>Aucune colonne pour le moment.</p>
 } @else {
-  <div class="columns">
+  <div class="columns" cdkDropList cdkDropListOrientation="horizontal" [cdkDropListData]="columns()" (cdkDropListDropped)="onColumnDropped($event)">
     @for (column of columns(); track column.id) {
-      <app-column [column]="column" [boardId]="boardIdNum()" [canManage]="canManageColumns()" />
+      <app-column
+        cdkDrag
+        [cdkDragData]="column"
+        [cdkDragDisabled]="!canManageColumns() || isColumnMoving(column.id)"
+        [column]="column"
+        [boardId]="boardIdNum()"
+        [canManage]="canManageColumns()"
+        [connectedListIds]="columnDropListIds()"
+      />
     }
   </div>
 }
