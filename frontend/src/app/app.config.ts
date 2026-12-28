@@ -17,6 +17,8 @@ import { CardEffects } from './cards/card.effects';
 import { cardFeature } from './cards/card.reducer';
 import { ColumnEffects } from './columns/column.effects';
 import { columnFeature } from './columns/column.reducer';
+import { MemberEffects } from './members/member.effects';
+import { memberFeature } from './members/member.reducer';
 import { WorkspaceEffects } from './workspaces/workspace.effects';
 import { workspaceFeature } from './workspaces/workspace.reducer';
 
@@ -32,7 +34,8 @@ export const appConfig: ApplicationConfig = {
     provideState(boardFeature),
     provideState(columnFeature),
     provideState(cardFeature),
-    provideEffects(AuthEffects, WorkspaceEffects, BoardEffects, ColumnEffects, CardEffects),
+    provideState(memberFeature),
+    provideEffects(AuthEffects, WorkspaceEffects, BoardEffects, ColumnEffects, CardEffects, MemberEffects),
     provideStoreDevtools({ maxAge: 25, logOnly: !isDevMode() })
   ]
 };

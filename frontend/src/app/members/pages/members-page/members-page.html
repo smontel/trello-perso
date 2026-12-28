@@ -1,0 +1,48 @@
+<div class="members-header">
+  <h2>Membres — {{ workspace()?.name ?? 'Workspace' }}</h2>
+  <a [routerLink]="['/workspaces', workspaceIdNum(), 'boards']">Retour aux boards</a>
+</div>
+
+@if (canManage()) {
+  <form [formGroup]="form" (ngSubmit)="submit()" class="add-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Nom d'utilisateur</mat-label>
+      <input matInput formControlName="username" />
+    </mat-form-field>
+    <button mat-flat-button color="primary" type="submit">Ajouter</button>
+  </form>
+}
+
+@if (error(); as message) {
+  <p class="error">{{ message }}</p>
+}
+
+@if (status() === 'loading' && members().length === 0) {
+  <p>Chargement…</p>
+} @else {
+  <mat-list>
+    @for (member of members(); track member.membershipId) {
+      <mat-list-item>
+        <span matListItemTitle>{{ member.firstName }} {{ member.lastName }} ({{ member.username }})</span>
+        <span matListItemLine class="role-cell">
+          @if (canChangeRole(member)) {
+            <mat-form-field appearance="outline" class="role-field">
+              <mat-select [value]="member.role" (selectionChange)="onRoleChange(member, $event.value)">
+                @for (role of assignableRoles; track role) {
+                  <mat-option [value]="role">{{ role }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          } @else {
+            <span class="role-badge">{{ member.role }}</span>
+          }
+        </span>
+        @if (canRemove(member)) {
+          <button mat-icon-button (click)="removeMember(member)" aria-label="Retirer">
+            <mat-icon>person_remove</mat-icon>
+          </button>
+        }
+      </mat-list-item>
+    }
+  </mat-list>
+}

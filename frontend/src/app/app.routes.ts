@@ -23,6 +23,11 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'workspaces/:workspaceId/members',
+    loadComponent: () => import('./members/pages/members-page/members-page').then((m) => m.MembersPage),
+    canActivate: [authGuard]
+  },
+  {
     path: 'boards/:id',
     loadComponent: () => import('./boards/pages/board-page/board-page').then((m) => m.BoardPage),
     canActivate: [authGuard]

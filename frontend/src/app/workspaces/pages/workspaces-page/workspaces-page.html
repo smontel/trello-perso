@@ -26,14 +26,19 @@
     } @else if (workspaces().length === 0) {
       <p>Aucun workspace pour le moment.</p>
     } @else {
-      <mat-nav-list>
+      <mat-list>
         @for (workspace of workspaces(); track workspace.id) {
-          <a mat-list-item [routerLink]="['/workspaces', workspace.id, 'boards']">
-            <span matListItemTitle>{{ workspace.name }}</span>
-            <span matListItemLine>{{ workspace.role }}</span>
-          </a>
+          <mat-list-item>
+            <span matListItemTitle>
+              <a [routerLink]="['/workspaces', workspace.id, 'boards']">{{ workspace.name }}</a>
+            </span>
+            <span matListItemLine>
+              {{ workspace.role }}
+              · <a [routerLink]="['/workspaces', workspace.id, 'members']">Membres</a>
+            </span>
+          </mat-list-item>
         }
-      </mat-nav-list>
+      </mat-list>
     }
   </mat-card-content>
 </mat-card>
