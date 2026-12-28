@@ -1,0 +1,14 @@
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>Workspaces</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    @if (user(); as u) {
+      <p>Connecté en tant que {{ u.firstName }} {{ u.lastName }} ({{ u.username }}).</p>
+    }
+    <p>Liste des workspaces à venir.</p>
+  </mat-card-content>
+  <mat-card-actions>
+    <button mat-button (click)="logout()">Se déconnecter</button>
+  </mat-card-actions>
+</mat-card>
