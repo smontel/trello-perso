@@ -1,0 +1,38 @@
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>{{ workspace()?.name ?? 'Workspace' }} — boards</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    @if (canCreateBoard()) {
+      <form [formGroup]="form" (ngSubmit)="submit()" class="create-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Nom du board</mat-label>
+          <input matInput formControlName="name" />
+        </mat-form-field>
+        <button mat-flat-button color="primary" type="submit" [disabled]="status() === 'loading'">
+          Créer un board
+        </button>
+      </form>
+    }
+
+    @if (error(); as message) {
+      <p class="error">{{ message }}</p>
+    }
+
+    @if (status() === 'loading' && boards().length === 0) {
+      <p>Chargement…</p>
+    } @else if (boards().length === 0) {
+      <p>Aucun board pour le moment.</p>
+    } @else {
+      <mat-nav-list>
+        @for (board of boards(); track board.id) {
+          <a mat-list-item [routerLink]="['/boards', board.id]">
+            <span matListItemTitle>{{ board.name }}</span>
+          </a>
+        }
+      </mat-nav-list>
+    }
+
+    <p><a routerLink="/workspaces">Retour aux workspaces</a></p>
+  </mat-card-content>
+</mat-card>

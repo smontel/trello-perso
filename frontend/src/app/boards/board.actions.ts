@@ -1,0 +1,16 @@
+import { createActionGroup, props } from '@ngrx/store';
+
+import { Board, BoardCreateRequest } from './board.models';
+
+export const BoardActions = createActionGroup({
+  source: 'Board',
+  events: {
+    'Load Boards': props<{ workspaceId: number }>(),
+    'Load Boards Success': props<{ boards: Board[] }>(),
+    'Load Boards Failure': props<{ error: string }>(),
+
+    'Create Board': props<{ workspaceId: number; request: BoardCreateRequest }>(),
+    'Create Board Success': props<{ board: Board }>(),
+    'Create Board Failure': props<{ error: string }>()
+  }
+});

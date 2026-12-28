@@ -1,19 +1,11 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { catchError, map, of, switchMap } from 'rxjs';
 
+import { httpErrorMessage as errorMessage } from '../shared/http-error';
 import { AuthActions } from './auth.actions';
 import { AuthApiService } from './auth.service';
-
-function errorMessage(error: unknown): string {
-  if (error instanceof HttpErrorResponse) {
-    const body = error.error as { detail?: string; title?: string } | null;
-    return body?.detail ?? body?.title ?? 'Erreur réseau';
-  }
-  return 'Erreur inconnue';
-}
 
 @Injectable()
 export class AuthEffects {

@@ -17,5 +17,15 @@ export const routes: Routes = [
     loadComponent: () => import('./workspaces/pages/workspaces-page/workspaces-page').then((m) => m.WorkspacesPage),
     canActivate: [authGuard]
   },
+  {
+    path: 'workspaces/:workspaceId/boards',
+    loadComponent: () => import('./boards/pages/boards-page/boards-page').then((m) => m.BoardsPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'boards/:id',
+    loadComponent: () => import('./boards/pages/board-page/board-page').then((m) => m.BoardPage),
+    canActivate: [authGuard]
+  },
   { path: '**', redirectTo: 'login' }
 ];

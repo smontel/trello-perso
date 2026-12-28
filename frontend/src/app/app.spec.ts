@@ -1,10 +1,14 @@
 import { TestBed } from '@angular/core/testing';
+import { provideState, provideStore } from '@ngrx/store';
+
 import { App } from './app';
+import { authFeature } from './auth/auth.reducer';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideStore(), provideState(authFeature)],
     }).compileComponents();
   });
 
