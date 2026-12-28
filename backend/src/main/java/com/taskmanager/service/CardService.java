@@ -12,10 +12,12 @@ import com.taskmanager.exception.ConflictException;
 import com.taskmanager.exception.InvalidRequestException;
 import com.taskmanager.exception.ResourceNotFoundException;
 import com.taskmanager.mapper.CardMapper;
+import com.taskmanager.realtime.BoardRealtimeEvent;
 import com.taskmanager.repository.CardRepository;
 import com.taskmanager.repository.TaskColumnRepository;
 import com.taskmanager.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +35,7 @@ public class CardService {
     private final UserRepository userRepository;
     private final PositionAllocator positionAllocator;
     private final CardMapper cardMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public CardDto create(Long columnId, String username, CardCreateDto dto) {
@@ -52,7 +55,9 @@ public class CardService {
         cardRepository.save(card);
         cardRepository.flush();
 
-        return cardMapper.toDto(card);
+        CardDto result = cardMapper.toDto(card);
+        eventPublisher.publishEvent(new BoardRealtimeEvent(column.getBoard().getId(), "CARD_CREATED", result));
+        return result;
     }
 
     public CardDto get(Long cardId, String username) {
@@ -81,7 +86,9 @@ public class CardService {
         card.setPriority(dto.getPriority());
         cardRepository.flush();
 
-        return cardMapper.toDto(card);
+        CardDto result = cardMapper.toDto(card);
+        eventPublisher.publishEvent(new BoardRealtimeEvent(card.getTaskColumn().getBoard().getId(), "CARD_UPDATED", result));
+        return result;
     }
 
     @Transactional
@@ -91,7 +98,10 @@ public class CardService {
 
         Card card = cardRepository.findById(cardId)
                 .orElseThrow(() -> new ResourceNotFoundException("Carte introuvable"));
+        Long boardId = card.getTaskColumn().getBoard().getId();
         cardRepository.delete(card);
+
+        eventPublisher.publishEvent(new BoardRealtimeEvent(boardId, "CARD_DELETED", cardId));
     }
 
     @Transactional
@@ -165,7 +175,9 @@ public class CardService {
                 .map(cardMapper::toDto)
                 .toList();
 
-        return new CardMoveResultDto(cardMapper.toDto(movedCard), columnCards);
+        CardMoveResultDto result = new CardMoveResultDto(cardMapper.toDto(movedCard), columnCards);
+        eventPublisher.publishEvent(new BoardRealtimeEvent(targetColumn.getBoard().getId(), "CARD_MOVED", result));
+        return result;
     }
 
     private List<Card> siblingsWithout(Long columnId, Long excludedCardId) {

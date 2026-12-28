@@ -12,10 +12,12 @@ import com.taskmanager.exception.ConflictException;
 import com.taskmanager.exception.InvalidRequestException;
 import com.taskmanager.exception.ResourceNotFoundException;
 import com.taskmanager.mapper.ColumnMapper;
+import com.taskmanager.realtime.BoardRealtimeEvent;
 import com.taskmanager.repository.BoardRepository;
 import com.taskmanager.repository.TaskColumnRepository;
 import com.taskmanager.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +35,7 @@ public class ColumnService {
     private final UserRepository userRepository;
     private final PositionAllocator positionAllocator;
     private final ColumnMapper columnMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public ColumnDto create(Long boardId, String username, ColumnCreateDto dto) {
@@ -53,7 +56,9 @@ public class ColumnService {
         taskColumnRepository.save(column);
         taskColumnRepository.flush();
 
-        return columnMapper.toDto(column);
+        ColumnDto result = columnMapper.toDto(column);
+        eventPublisher.publishEvent(new BoardRealtimeEvent(boardId, "COLUMN_CREATED", result));
+        return result;
     }
 
     @Transactional
@@ -71,7 +76,9 @@ public class ColumnService {
         column.setName(dto.getName());
         taskColumnRepository.flush();
 
-        return columnMapper.toDto(column);
+        ColumnDto result = columnMapper.toDto(column);
+        eventPublisher.publishEvent(new BoardRealtimeEvent(column.getBoard().getId(), "COLUMN_UPDATED", result));
+        return result;
     }
 
     @Transactional
@@ -138,7 +145,9 @@ public class ColumnService {
                 .map(columnMapper::toDto)
                 .toList();
 
-        return new ColumnMoveResultDto(columnMapper.toDto(movedColumn), boardColumns);
+        ColumnMoveResultDto result = new ColumnMoveResultDto(columnMapper.toDto(movedColumn), boardColumns);
+        eventPublisher.publishEvent(new BoardRealtimeEvent(boardId, "COLUMN_MOVED", result));
+        return result;
     }
 
     @Transactional
@@ -148,7 +157,10 @@ public class ColumnService {
 
         TaskColumn column = taskColumnRepository.findById(columnId)
                 .orElseThrow(() -> new ResourceNotFoundException("Colonne introuvable"));
+        Long boardId = column.getBoard().getId();
         taskColumnRepository.delete(column);
+
+        eventPublisher.publishEvent(new BoardRealtimeEvent(boardId, "COLUMN_DELETED", columnId));
     }
 
     private List<TaskColumn> siblingsWithout(Long boardId, Long excludedColumnId) {
