@@ -1,0 +1,38 @@
+<mat-card class="column">
+  <div class="column-header">
+    @if (editing()) {
+      <form [formGroup]="renameForm" (ngSubmit)="submitRename()" class="rename-form">
+        <mat-form-field appearance="outline">
+          <input matInput formControlName="name" />
+        </mat-form-field>
+        <button mat-icon-button type="submit" aria-label="Valider"><mat-icon>check</mat-icon></button>
+        <button mat-icon-button type="button" (click)="cancelRename()" aria-label="Annuler">
+          <mat-icon>close</mat-icon>
+        </button>
+      </form>
+    } @else {
+      <span class="column-title">{{ column().name }}</span>
+      @if (canManage()) {
+        <span class="column-actions">
+          <button mat-icon-button (click)="startRename()" aria-label="Renommer"><mat-icon>edit</mat-icon></button>
+          <button mat-icon-button (click)="deleteColumn()" aria-label="Supprimer"><mat-icon>delete</mat-icon></button>
+        </span>
+      }
+    }
+  </div>
+  <mat-card-content>
+    @for (card of cards(); track card.id) {
+      <app-card [card]="card" />
+    } @empty {
+      <p class="empty">Aucune carte.</p>
+    }
+
+    <form [formGroup]="cardForm" (ngSubmit)="submitCard()" class="card-form">
+      <mat-form-field appearance="outline">
+        <mat-label>Nouvelle carte</mat-label>
+        <input matInput formControlName="name" />
+      </mat-form-field>
+      <button mat-button type="submit">Ajouter</button>
+    </form>
+  </mat-card-content>
+</mat-card>

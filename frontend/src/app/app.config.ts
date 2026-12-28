@@ -13,6 +13,10 @@ import { authInterceptor } from './auth/auth.interceptor';
 import { authFeature } from './auth/auth.reducer';
 import { BoardEffects } from './boards/board.effects';
 import { boardFeature } from './boards/board.reducer';
+import { CardEffects } from './cards/card.effects';
+import { cardFeature } from './cards/card.reducer';
+import { ColumnEffects } from './columns/column.effects';
+import { columnFeature } from './columns/column.reducer';
 import { WorkspaceEffects } from './workspaces/workspace.effects';
 import { workspaceFeature } from './workspaces/workspace.reducer';
 
@@ -26,7 +30,9 @@ export const appConfig: ApplicationConfig = {
     provideState(authFeature),
     provideState(workspaceFeature),
     provideState(boardFeature),
-    provideEffects(AuthEffects, WorkspaceEffects, BoardEffects),
+    provideState(columnFeature),
+    provideState(cardFeature),
+    provideEffects(AuthEffects, WorkspaceEffects, BoardEffects, ColumnEffects, CardEffects),
     provideStoreDevtools({ maxAge: 25, logOnly: !isDevMode() })
   ]
 };

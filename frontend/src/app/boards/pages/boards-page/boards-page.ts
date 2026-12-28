@@ -11,6 +11,7 @@ import { Actions, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
 
 import { selectWorkspaceEntities } from '../../../workspaces/workspace.selectors';
+import { WorkspaceActions } from '../../../workspaces/workspace.actions';
 import { BoardActions } from '../../board.actions';
 import { selectAllBoards, selectBoardError, selectBoardStatus } from '../../board.selectors';
 
@@ -53,6 +54,8 @@ export class BoardsPage {
   });
 
   constructor() {
+    this.store.dispatch(WorkspaceActions.loadWorkspaces());
+
     effect(() => {
       this.store.dispatch(BoardActions.loadBoards({ workspaceId: this.workspaceIdNum() }));
     });

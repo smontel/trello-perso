@@ -1,0 +1,35 @@
+.card-tile {
+  margin-bottom: 0.5rem;
+}
+
+.card-name {
+  margin: 0 0 0.25rem;
+}
+
+.priority {
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.1rem 0.5rem;
+  border-radius: 1rem;
+  display: inline-block;
+}
+
+.priority-critical {
+  background: #fde0dc;
+  color: #a03;
+}
+
+.priority-high {
+  background: #fde7cf;
+  color: #a65300;
+}
+
+.priority-medium {
+  background: #fff6cc;
+  color: #7a6a00;
+}
+
+.priority-low {
+  background: #dff0d8;
+  color: #2a6b2a;
+}

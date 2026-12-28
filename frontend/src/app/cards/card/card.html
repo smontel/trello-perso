@@ -1,0 +1,12 @@
+<mat-card class="card-tile">
+  <mat-card-content>
+    <p class="card-name">{{ card().name }}</p>
+    @if (card().priority; as priority) {
+      <span class="priority priority-{{ priority.toLowerCase() }}">{{ priorityLabels[priority] }}</span>
+    }
+  </mat-card-content>
+  <mat-card-actions>
+    <button mat-icon-button (click)="edit()" aria-label="Modifier"><mat-icon>edit</mat-icon></button>
+    <button mat-icon-button (click)="delete()" aria-label="Supprimer"><mat-icon>delete</mat-icon></button>
+  </mat-card-actions>
+</mat-card>

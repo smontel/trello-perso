@@ -11,6 +11,8 @@ export const BoardActions = createActionGroup({
 
     'Create Board': props<{ workspaceId: number; request: BoardCreateRequest }>(),
     'Create Board Success': props<{ board: Board }>(),
-    'Create Board Failure': props<{ error: string }>()
+    'Create Board Failure': props<{ error: string }>(),
+
+    'Load Board Detail Success': props<{ board: Board }>()
   }
 });

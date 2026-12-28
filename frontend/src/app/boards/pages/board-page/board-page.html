@@ -1,8 +1,30 @@
-<mat-card>
-  <mat-card-header>
-    <mat-card-title>{{ board()?.name ?? 'Board' }}</mat-card-title>
-  </mat-card-header>
-  <mat-card-content>
-    <p>Colonnes et cartes à venir.</p>
-  </mat-card-content>
-</mat-card>
+<div class="board-header">
+  <h2>{{ board()?.name ?? 'Board' }}</h2>
+  <a [routerLink]="['/workspaces', board()?.workspaceId, 'boards']">Retour aux boards</a>
+</div>
+
+@if (canManageColumns()) {
+  <form [formGroup]="form" (ngSubmit)="submit()" class="create-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Nom de la colonne</mat-label>
+      <input matInput formControlName="name" />
+    </mat-form-field>
+    <button mat-flat-button color="primary" type="submit">Créer une colonne</button>
+  </form>
+}
+
+@if (error(); as message) {
+  <p class="error">{{ message }}</p>
+}
+
+@if (status() === 'loading' && columns().length === 0) {
+  <p>Chargement…</p>
+} @else if (columns().length === 0) {
+  <p>Aucune colonne pour le moment.</p>
+} @else {
+  <div class="columns">
+    @for (column of columns(); track column.id) {
+      <app-column [column]="column" [boardId]="boardIdNum()" [canManage]="canManageColumns()" />
+    }
+  </div>
+}
